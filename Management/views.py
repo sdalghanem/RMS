@@ -510,15 +510,16 @@ def beneficiaries_list(request):
 
 @role_required([Profile.Roles.SYSTEM_ADMIN])
 def beneficiary_create(request):
+    from .forms import BeneficiaryCreateForm
     if request.method == "POST":
-        form = BeneficiaryForm(request.POST)
+        form = BeneficiaryCreateForm(request.POST)
         if form.is_valid():
             form.save()
             messages.success(request, "تم إضافة المستفيد بنجاح.")
             return redirect("Management:beneficiaries_list")
         messages.error(request, "تعذر الحفظ. تحقق من الحقول.")
     else:
-        form = BeneficiaryForm()
+        form = BeneficiaryCreateForm()
     return render(request, "Management/beneficiary_form.html", {"form": form, "title": "إضافة مستفيد"})
 
 

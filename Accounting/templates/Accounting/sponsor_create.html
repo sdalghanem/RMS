@@ -98,117 +98,12 @@
                         <div class="row g-4 mb-4">
 
 
-                            <!-- الاسم الأول -->
-
-                            <div class="col-md-6">
-
-                                <label class="form-label fw-semibold">
-
-                                    الاسم الأول
-
-                                    <span class="text-danger">
-                                        *
-                                    </span>
-
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="first_name"
-                                    class="form-control form-control-lg"
-                                    placeholder="أدخل الاسم الأول"
-                                    autocomplete="given-name"
-                                    required
-                                >
-
-                                <div class="invalid-feedback"></div>
-
-                            </div>
-
-
-                            <!-- اسم الأب -->
-
-                            <div class="col-md-6">
-
-                                <label class="form-label fw-semibold">
-
-                                    اسم الأب
-
-                                    <span class="text-muted small">
-                                        (اختياري)
-                                    </span>
-
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="father_name"
-                                    class="form-control form-control-lg"
-                                    placeholder="أدخل اسم الأب"
-                                    autocomplete="additional-name"
-                                >
-
-                                <div class="invalid-feedback"></div>
-
-                            </div>
-
-
-                            <!-- اسم الجد -->
-
-                            <div class="col-md-6">
-
-                                <label class="form-label fw-semibold">
-
-                                    اسم الجد
-
-                                    <span class="text-muted small">
-                                        (اختياري)
-                                    </span>
-
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="grandpa_name"
-                                    class="form-control form-control-lg"
-                                    placeholder="أدخل اسم الجد"
-                                >
-
-                                <div class="invalid-feedback"></div>
-
-                            </div>
-
-
-                            <!-- اسم العائلة -->
-
-                            <div class="col-md-6">
-
-                                <label class="form-label fw-semibold">
-
-                                    اسم العائلة
-
-                                    <span class="text-danger">
-                                        *
-                                    </span>
-
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="last_name"
-                                    class="form-control form-control-lg"
-                                    placeholder="أدخل اسم العائلة"
-                                    autocomplete="family-name"
-                                    required
-                                >
-
-                                <div class="invalid-feedback"></div>
-
-                            </div>
-
-                        </div>
-
-
+<div class="col-12">
+<label class="form-label fw-semibold" for="sponsor_full_name">الاسم الكامل <span class="text-danger">*</span></label>
+<input id="sponsor_full_name" name="full_name" type="text" class="form-control form-control-lg" autocomplete="name" placeholder="أدخل الاسم الكامل" required>
+<div class="form-text">من جزأين إلى أربعة أجزاء، مع اسم العائلة في النهاية.</div>
+<div class="invalid-feedback"></div>
+</div></div>
                         <!-- ==========================
                              بيانات التواصل والهوية
                         =========================== -->

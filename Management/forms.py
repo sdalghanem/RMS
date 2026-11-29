@@ -1,3 +1,4 @@
+from .name_forms import FullNameMixin
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
@@ -584,3 +585,10 @@ class SponsorshipDatesForm(forms.Form):
         if data.get("start_date") and data.get("end_date") and data["end_date"] <= data["start_date"]:
             raise forms.ValidationError("تاريخ النهاية يجب أن يكون بعد البداية.")
         return data
+
+
+
+
+class BeneficiaryCreateForm(FullNameMixin, BeneficiaryForm):
+    full_name = forms.CharField(label="الاسم الكامل", widget=forms.TextInput(
+        attrs={"class": "form-control", "autocomplete": "name"}))

@@ -1,3 +1,4 @@
+from Management.name_forms import FullNameMixin
 from django import forms
 from django.contrib.auth import get_user_model
 import secrets
@@ -684,3 +685,11 @@ class SponsorshipRenewalForm(FinancialSponsorshipInvoiceForm):
         self.initial.update({"start_date": previous.end_date + timedelta(days=1),
             "payment_plan": previous.payment_plan_id, "is_custom_plan": previous.is_custom_plan,
             "custom_amount": previous.custom_amount, "custom_duration_months": previous.custom_duration_months})
+
+
+
+
+class SponsorFullNameCreateForm(FullNameMixin, DonorUserCreateForm):
+    grandfather_field = "grandpa_name"
+    full_name = forms.CharField(label="الاسم الكامل", widget=forms.TextInput(
+        attrs={"class": "form-control", "autocomplete": "name"}))

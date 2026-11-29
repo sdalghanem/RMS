@@ -995,7 +995,9 @@ def sponsor_quick_create(request):
     وإرجاع JSON بالنتيجة.
     """
 
-    form = DonorUserCreateForm(request.POST)
+    from .forms import SponsorFullNameCreateForm
+    form_class = SponsorFullNameCreateForm if "full_name" in request.POST else DonorUserCreateForm
+    form = form_class(request.POST)
 
     # التحقق من البيانات
     if not form.is_valid():
