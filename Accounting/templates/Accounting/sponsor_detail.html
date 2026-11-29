@@ -462,7 +462,7 @@
 
                                     {{ row.beneficiary.first_name }}
 
-                                    {{ row.beneficiary.father_name }}
+                                    {{ row.beneficiary.father_name }} {% if row.beneficiary.grand_name %}{{ row.beneficiary.grand_name }}{% endif %} {% if row.beneficiary.last_name %}{{ row.beneficiary.last_name }}{% endif %}
 
                                 </div>
 
