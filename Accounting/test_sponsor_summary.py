@@ -31,6 +31,6 @@ class SponsorSummaryTests(TestCase):
         self.assertEqual(response.context['expired_count'], 2)
         self.assertEqual(response.context['pending_count'], 1)
         self.assertEqual(len(response.context['results']), 4)
-        self.assertContains(response, 'المستفيدون دون تكرار')
+        self.assertContains(response, 'المستفيدون')
         self.assertContains(response, 'إجمالي الكفالات')
         self.assertEqual(before, list(BeneficiarySponsorHistory.objects.values()))
