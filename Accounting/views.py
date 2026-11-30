@@ -965,6 +965,8 @@ def sponsor_detail(request, pk):
             "sponsor": sponsor,
 
             "results": results,
+            "beneficiary_count": len({row["beneficiary"].pk for row in results}),
+            "sponsorship_count": len(results),
 
             "active_count": active_count,
 

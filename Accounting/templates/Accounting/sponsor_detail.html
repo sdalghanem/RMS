@@ -243,9 +243,9 @@
     <div class="row g-3 mb-4">
 
 
-        <!-- إجمالي المكفولين -->
+        <!-- المستفيدون دون تكرار -->
 
-        <div class="col-md-4">
+        <div class="col-12 col-sm-6 col-xl-3">
 
             <div class="stat-card">
 
@@ -259,13 +259,13 @@
                 <div>
 
                     <div class="text-muted small">
-                        إجمالي المكفولين
+                        المستفيدون دون تكرار
                     </div>
 
 
                     <div class="stat-number">
 
-                        {{ results|length }}
+                        {{ beneficiary_count }}
 
                     </div>
 
@@ -276,9 +276,20 @@
         </div>
 
 
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-icon blue"><i class="bi bi-files"></i></div>
+                <div>
+                    <div class="text-muted small">إجمالي الكفالات</div>
+                    <div class="stat-number">{{ sponsorship_count }}</div>
+                    {% if pending_count %}<div class="text-muted small">منها {{ pending_count }} لم تبدأ بعد</div>{% endif %}
+                </div>
+            </div>
+        </div>
+
         <!-- الكفالات السارية -->
 
-        <div class="col-md-4">
+        <div class="col-12 col-sm-6 col-xl-3">
 
             <div class="stat-card">
 
@@ -311,7 +322,7 @@
 
         <!-- الكفالات المنتهية -->
 
-        <div class="col-md-4">
+        <div class="col-12 col-sm-6 col-xl-3">
 
             <div class="stat-card">
 
@@ -368,7 +379,7 @@
 
                     <div class="text-muted small">
 
-                        جميع المستفيدين المرتبطين بهذا الكافل
+                        سجل الكفالات لهذا الكافل؛ قد يظهر المستفيد أكثر من مرة عند تعدد كفالاته
 
                     </div>
 
@@ -377,9 +388,7 @@
 
                 <span class="results-count">
 
-                    {{ results|length }}
-
-                    مستفيد
+                    {{ sponsorship_count }} كفالة · {{ beneficiary_count }} مستفيد
 
                 </span>
 
