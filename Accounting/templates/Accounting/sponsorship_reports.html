@@ -7,10 +7,10 @@
 <section class="k-report k-setup finance-dashboard collection-workspace" dir="rtl">
 <header class="fd-heading"><div><p class="fd-eyebrow">الإدارة المالية / التقارير</p><h1>تقارير الكفالات والمستفيدين</h1></div></header>
 <nav class="report-tabs" aria-label="نوع التقرير">
-<a {% if not association %}aria-current="page"{% endif %} href="{% url 'Accounting:sponsorship_reports' %}"><i class="bi bi-person" aria-hidden="true"></i><span>تقرير الكافل<small>مصروفات المستفيدين المكفولين حاليًا</small></span></a>
+<a {% if not association %}aria-current="page"{% endif %} href="{% url 'Accounting:sponsorship_reports' %}"><i class="bi bi-person" aria-hidden="true"></i><span>تقرير الكافل<small>مصروفات المكفولين خلال الفترة المختارة</small></span></a>
 {% if can_association %}<a {% if association %}aria-current="page"{% endif %} href="{% url 'Accounting:association_reports' %}"><i class="bi bi-building" aria-hidden="true"></i><span>تقرير الجمعية<small>استفادة المستفيدين من البرامج</small></span></a>{% endif %}</nav>
 <div class="fd-card report-panel"><h2>{% if association %}إجمالي استفادة المستفيدين من البرامج{% else %}مصروفات فترة الكفالة{% endif %}</h2>
-{% if association %}<p class="note">فلتر الكافل يشمل المستفيدين الذين لديهم تخصيص سند كفالة مسجل له في أي تاريخ، بصرف النظر عن سريان الكفالة. لا يعني أنه موّل المصروفات.</p>{% else %}<p class="note">يعرض التقرير مصروفات المستفيدين المكفولين حاليًا منذ أول كفالة لهم مع هذا الكافل، ضمن الفترة المختارة، بما فيها فترات الانقطاع.</p>{% endif %}
+{% if association %}<p class="note">فلتر الكافل يشمل المستفيدين الذين لديهم تخصيص سند كفالة مسجل له في أي تاريخ، بصرف النظر عن سريان الكفالة. لا يعني أنه موّل المصروفات.</p>{% else %}<p class="note">يعرض التقرير مصروفات المكفولين خلال الفترة المختارة منذ أول كفالة لهم مع هذا الكافل، ضمن الفترة المختارة، بما فيها فترات الانقطاع.</p>{% endif %}
 <form method="get" action="{% if association %}{% url 'Accounting:association_report_print' %}{% else %}{% url 'Accounting:sponsorship_report_print' %}{% endif %}">
 {{ form.non_field_errors }}<div class="report-fields">{% for field in form %}<div data-field="{{ field.name }}"{% if field.field.period_modes %} data-period-modes="{{ field.field.period_modes }}"{% if field.field.period_hidden %} hidden{% endif %}{% endif %}><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}</div>
 <button class="btn btn-primary" type="submit">عرض التقرير وطباعته</button></form></div><p class="report-caption">{{ date_notice }}</p>

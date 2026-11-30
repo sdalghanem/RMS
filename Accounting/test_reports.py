@@ -265,8 +265,8 @@ class ReportsRegressionTests(TestCase):
         self.assertEqual(self.client.get(url,{'beneficiary':expired.pk}).status_code,403)
         self.assertEqual(self.client.get(url,{'donor':other.pk}).status_code,403)
         result=self.client.get(url,{'year':2026})
-        self.assertEqual((result.context['spent'],result.context['beneficiary_count'],result.context['participation_count']),(435,2,3))
-        self.assertNotContains(result,expired.first_name)
+        self.assertEqual((result.context['spent'],result.context['beneficiary_count'],result.context['participation_count']),(505,3,4))
+        self.assertContains(result,expired.first_name)
         custom=self.client.get(url,{'report_type':'custom','from_date':'2026-04-01','to_date':'2026-04-01'})
         self.assertEqual(custom.context['spent'],300)
         self.client.force_login(self.users['accountant'])
@@ -274,3 +274,16 @@ class ReportsRegressionTests(TestCase):
         History.objects.filter(donor=other).update(end_date=date(2026,11,15))
         self.assertEqual(self.client.get(page).status_code,403)
         self.assertEqual(self.client.get(url).status_code,403)
+
+    def test_report_period_includes_expired_sponsor_beneficiary(self):
+        from Accounting.reporting import current_sponsor_scope, current_sponsor_expenses
+        self.invoice(start=date(2026,1,1), end=date(2026,7,8))
+        self.support(100, when='2026-05-01T09:00:00+00:00')
+        with patch('Accounting.reporting.timezone.localdate', return_value=date(2026,11,30)):
+            self.assertNotIn(self.b.pk, current_sponsor_scope(self.donor))
+            for start, end in [(self.start,self.end), (date(2026,1,1),date(2026,6,30)), (date(2026,4,1),date(2026,6,30)), (date(2026,5,1),date(2026,5,1))]:
+                result=current_sponsor_expenses(self.donor,start,end)
+                self.assertEqual(result['beneficiary_count'],1)
+                self.assertEqual(result['spent'],Decimal('100'))
+            self.assertEqual(current_sponsor_expenses(self.donor,date(2026,8,1),self.end)['beneficiary_count'],0)
+            self.assertIn(self.b.pk,current_sponsor_scope(self.donor,date(2026,7,8),date(2026,7,8)))

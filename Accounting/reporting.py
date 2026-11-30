@@ -107,11 +107,16 @@ def association_benefits(start, end, *, beneficiary=None, main_program=None, sub
             'beneficiary_count': len(rows), 'participation_count': sum(len(r['participations']) for r in rows)}
 
 
-def current_sponsor_scope(donor):
-    """Earliest verified date per currently eligible beneficiary."""
+def current_sponsor_scope(donor, period_start=None, period_end=None):
+    """Earliest verified date for sponsorships overlapping the requested period.
+
+    Without a period, retain current-day eligibility for access checks.
+    """
     from zoneinfo import ZoneInfo
     from Management.models import BeneficiarySponsorHistory
     today = timezone.localdate(timezone=ZoneInfo("Asia/Riyadh"))
+    period_start = period_start or today
+    period_end = period_end or today
     periods = FinancialSponsorshipAllocation.objects.filter(
         sponsorship_invoice__sponsor=donor).values_list(
         'beneficiary_id','sponsorship_invoice__start_date','sponsorship_invoice__end_date')
@@ -128,14 +133,14 @@ def current_sponsor_scope(donor):
             # History snapshots survive invoice period corrections.
             if source == 'history' and beneficiary in invoiced:
                 continue
-            if start <= today and (end is None or today <= end):
+            if start <= period_end and (end is None or period_start <= end):
                 active.add(beneficiary)
     return {key:earliest[key] for key in active}
 
 def current_sponsor_expenses(donor,start,end):
     from Management.models import Beneficiary
     from zoneinfo import ZoneInfo
-    scope=current_sponsor_scope(donor)
+    scope=current_sponsor_scope(donor,start,end)
     rows={b.pk:dict(name=beneficiary_name(b),first=scope[b.pk],participations=[],spent=ZERO)
           for b in Beneficiary.objects.filter(pk__in=scope).order_by('pk')}
     with timezone.override(ZoneInfo('Asia/Riyadh')):
