@@ -268,7 +268,7 @@ class ReportsRegressionTests(TestCase):
         self.assertEqual((result.context['spent'],result.context['beneficiary_count'],result.context['participation_count']),(505,3,4))
         self.assertContains(result,expired.first_name)
         custom=self.client.get(url,{'report_type':'custom','from_date':'2026-04-01','to_date':'2026-04-01'})
-        self.assertEqual(custom.context['spent'],300)
+        self.assertEqual(custom.context['spent'],0)  # No sponsorship overlaps this selected day.
         self.client.force_login(self.users['accountant'])
         self.assertEqual(self.client.get(url,{'year':2026}).context['spent'],15)
         History.objects.filter(donor=other).update(end_date=date(2026,11,15))
