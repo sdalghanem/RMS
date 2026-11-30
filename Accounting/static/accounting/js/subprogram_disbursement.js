@@ -155,15 +155,18 @@ if (summaryAfter) {
 
         if (!checks.length) return;
 
-        if (emptyRow) emptyRow.remove();
+        tableBody.querySelector("#empty-row")?.remove();
 
         checks.forEach((c) => {
 
-          const id = c.dataset.id;
-          const name = c.dataset.name;
-          const nn = c.dataset.nn;
+          const sourceRow = c.closest("tr");
+          const id = c.value;
+          const name = sourceRow?.dataset.beneficiaryName;
+          const nn = sourceRow?.dataset.beneficiaryId || "—";
+          if (!id || !name) return;
 
           if (document.querySelector(`input[name="beneficiary_ids[]"][value="${id}"]`)) {
+            c.checked = false;
             return;
           }
 
@@ -175,17 +178,17 @@ if (summaryAfter) {
 <td class="text-start">
 
     <div class="fw-bold">
-        ${name}
+        
     </div>
 
     <div class="small text-muted">
-        ${nn}
+        
     </div>
 
     <input
         type="hidden"
         name="beneficiary_ids[]"
-        value="${id}">
+        value="">
 
 </td>
 
@@ -215,6 +218,9 @@ if (summaryAfter) {
 
 `;
 
+          tr.querySelector(".fw-bold").textContent = name;
+          tr.querySelector(".small").textContent = nn;
+          tr.querySelector('input[name="beneficiary_ids[]"]').value = id;
           tableBody.appendChild(tr);
           document.getElementById("selected-count").innerText =
             tableBody.querySelectorAll("tr").length;
@@ -227,7 +233,10 @@ if (summaryAfter) {
           c.checked = false;
         });
 
-        
+        if (selectAllBene) {
+          selectAllBene.checked = false;
+          selectAllBene.indeterminate = false;
+        }
         updateTotals();
 
         if (!tableBody.querySelectorAll("tr").length) {
@@ -246,7 +255,7 @@ if (summaryAfter) {
 
           e.target.closest("tr").remove();
           document.getElementById("selected-count").innerText =
-            tableBody.querySelectorAll("tr").length - 1;
+            tableBody.querySelectorAll('input[name="beneficiary_ids[]"]').length;
           
           updateTotals();
 

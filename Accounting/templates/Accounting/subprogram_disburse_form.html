@@ -489,7 +489,6 @@
                                 <input
                                     type="checkbox"
                                     class="form-check-input bene-check"
-                                    name="beneficiary_ids[]"
                                     value="{{ b.id }}">
 
                             </td>
@@ -1570,7 +1569,7 @@ document.addEventListener("DOMContentLoaded", function () {
 <!-- ملف وظائف الصرف الرئيسي -->
 <!-- ===================================================== -->
 
-<script src="{% static 'accounting/js/subprogram_disbursement.js' %}"></script>
+<script src="{% static 'accounting/js/subprogram_disbursement.js' %}?v=20261130-selection"></script>
 
 
 {% endblock %}
