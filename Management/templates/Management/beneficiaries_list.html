@@ -571,9 +571,9 @@
 
 <td>
 
-    {% if b.current_sponsor_history %}
+    {% if b.display_sponsor_history %}
 
-        {% with history=b.current_sponsor_history.0 %}
+        {% with history=b.display_sponsor_history %}
 
             {% if history.donor %}
 
@@ -594,6 +594,14 @@
                     {% endif %}
 
                 </span>
+                <div class="mt-1">
+                    {% if b.display_sponsorship_expired %}
+                        <span class="badge bg-warning text-dark"><i class="bi bi-clock-history" aria-hidden="true"></i> كفالة منتهية</span>
+                        <div class="small text-muted mt-1">آخر كافل · انتهت {{ history.end_date|date:"Y-m-d" }}</div>
+                    {% else %}
+                        <span class="badge bg-success"><i class="bi bi-check-circle" aria-hidden="true"></i> كفالة سارية</span>
+                    {% endif %}
+                </div>
 
             {% else %}
 

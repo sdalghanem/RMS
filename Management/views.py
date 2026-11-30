@@ -450,9 +450,16 @@ def beneficiaries_list(request):
         to_attr="current_sponsor_history",
     )
 
+    expired_sponsor_history = Prefetch(
+        "sponsor_history",
+        queryset=BeneficiarySponsorHistory.objects.filter(end_date__lt=today)
+        .select_related("donor__user").order_by("-end_date", "-start_date", "-id"),
+        to_attr="expired_sponsor_history",
+    )
+
     qs = (
         Beneficiary.objects
-        .prefetch_related(active_sponsor_history)
+        .prefetch_related(active_sponsor_history, expired_sponsor_history)
         .all()
         .order_by("-created_at")
     )
@@ -493,6 +500,12 @@ def beneficiaries_list(request):
 
     paginator = Paginator(qs, 20)
     page_obj = paginator.get_page(request.GET.get("page"))
+
+    for beneficiary in page_obj:
+        current = beneficiary.current_sponsor_history
+        previous = beneficiary.expired_sponsor_history
+        beneficiary.display_sponsor_history = (current or previous or [None])[0]
+        beneficiary.display_sponsorship_expired = not current and bool(previous)
 
     bulk_form = BeneficiariesBulkAssignForm()
     bulk_edu_form = BeneficiariesBulkEducationForm()
