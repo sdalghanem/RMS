@@ -130,3 +130,8 @@ path(
 urlpatterns += [path("sponsors/import/", views.sponsors_import, name="sponsors_import")]
 
 urlpatterns += [path("api/invoice-number/available/", views.invoice_number_available, name="invoice_number_available")]
+
+urlpatterns += [
+    path("disbursement/import/preview/", views.disbursement_import_preview, name="disbursement_import_preview"),
+    path("disbursement/import/template/", views.disbursement_import_template, name="disbursement_import_template"),
+]

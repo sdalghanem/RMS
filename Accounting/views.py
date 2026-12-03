@@ -2111,8 +2111,6 @@ def subprogram_disburse_create(request):
     # ---------------------------------------------------------
     beneficiaries = (
         Beneficiary.objects
-        .exclude(education_level__isnull=True)
-        .exclude(education_level="")
         .prefetch_related(
             Prefetch(
                 "sponsor_history",
@@ -2124,6 +2122,8 @@ def subprogram_disburse_create(request):
             "id",
             "first_name",
             "father_name",
+            "grand_name",
+            "last_name",
             "education_level",
             "gender",
             "health_status",
@@ -2137,6 +2137,7 @@ def subprogram_disburse_create(request):
     # ---------------------------------------------------------
     # تنفيذ الصرف
     # ---------------------------------------------------------
+    form_errors = []
     if request.method == "POST":
 
         try:
@@ -2221,30 +2222,19 @@ def subprogram_disburse_create(request):
                 f"تم تنفيذ الصرف بنجاح. رقم السند: {voucher_number}"
             )
 
-            return redirect(
-                "Accounting:subprogram_disburse_create"
-            )
+            from django.urls import reverse
+            return redirect(reverse("Accounting:subprogram_disburse_create") + "?sub_program=" + str(sub_program.pk))
 
-        except ValueError as ex:
-            messages.error(request, str(ex))
-
-        except SubProgram.DoesNotExist:
-            messages.error(
-                request,
-                "البرنامج الفرعي غير موجود."
-            )
-
-        except Beneficiary.DoesNotExist:
-            messages.error(
-                request,
-                "أحد المستفيدين غير موجود."
-            )
-
-        except Exception as ex:
-            messages.error(
-                request,
-                str(ex)
-            )
+        except (ValueError, InvalidOperation, ValidationError, IntegrityError, SubProgram.DoesNotExist) as ex:
+            if isinstance(ex, SubProgram.DoesNotExist):
+                error = "اختر برنامجًا فرعيًا صحيحًا."
+            elif isinstance(ex, InvalidOperation):
+                error = "أدخل مبالغ صحيحة بحد أقصى منزلتين عشريتين."
+            elif isinstance(ex, IntegrityError):
+                error = "تعذر الحفظ؛ تحقق من سجل أوامر الصرف ورقم السند قبل إعادة المحاولة."
+            else:
+                error = "؛ ".join(ex.messages) if isinstance(ex, ValidationError) else str(ex)
+            form_errors.append(error)
 
     # ---------------------------------------------------------
     # بيانات البرامج الفرعية للواجهة
@@ -2278,11 +2268,24 @@ def subprogram_disburse_create(request):
     # ---------------------------------------------------------
     # عرض الصفحة
     # ---------------------------------------------------------
+    state = {"sub_program": request.POST.get("sub_program", request.GET.get("sub_program", "")),
+             "voucher_number": request.POST.get("voucher_number", ""),
+             "notes": request.POST.get("notes", ""), "rows": []}
+    if form_errors:
+        requested = request.POST.getlist("beneficiary_ids[]")
+        people = {str(b.pk): b for b in Beneficiary.objects.filter(pk__in=[v for v in requested if v.isdecimal()])}
+        for key, amount in zip(requested, request.POST.getlist("amounts[]")):
+            if key in people:
+                b = people[key]
+                state["rows"].append({"id": key, "name": " ".join(filter(None, [b.first_name, b.father_name, b.grand_name, b.last_name])), "nn": b.national_number or "", "amount": amount})
+
     return render(
         request,
         "Accounting/subprogram_disburse_form.html",
         {
             "title": "أمر صرف من برنامج فرعي",
+            "form_errors": form_errors,
+            "disbursement_state": state,
 
             "sub_programs": sub_programs,
             "sub_program_data": sub_program_data,
@@ -3963,3 +3966,32 @@ def invoice_number_available(request):
     if not number or len(number) > Invoice._meta.get_field("number").max_length:
         return JsonResponse({"available": False, "error": "invalid"}, status=400)
     return JsonResponse({"available": not Invoice.objects.filter(number=number).exists()})
+
+
+@role_required([Profile.Roles.ACCOUNTANT])
+@require_POST
+def disbursement_import_preview(request):
+    from .disbursement_import import preview_workbook
+    try:
+        rows = preview_workbook(request.FILES.get("file"))
+    except (ValueError, KeyError, OSError) as error:
+        return JsonResponse({"error": str(error)}, status=400)
+    return JsonResponse({"rows": rows, "matched": sum(row["valid"] for row in rows)})
+
+
+@role_required([Profile.Roles.ACCOUNTANT])
+@require_GET
+def disbursement_import_template(request):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "المستفيدون"
+    sheet.append(["رقم الهوية", "المبلغ"])
+    sheet.column_dimensions["A"].width = 22
+    sheet.column_dimensions["B"].width = 18
+    for row in range(2, 2002):
+        sheet.cell(row,1).number_format = "@"
+    stream = io.BytesIO()
+    workbook.save(stream)
+    response = HttpResponse(stream.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response["Content-Disposition"] = 'attachment; filename="disbursement_beneficiaries.xlsx"'
+    return response

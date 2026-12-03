@@ -26,7 +26,8 @@
   const financial= form=>form.method.toLowerCase()==='post' && /allocate|fund-to-main|main-to-sub|release|disbursement|renew|sponsorship|invoices/.test(new URL(form.action||location.href,location.href).pathname);
 
   document.addEventListener('submit',event=>{
-    const form=event.target;if(!(form instanceof HTMLFormElement)||form.method==='dialog'||(!financial(form)&&!form.dataset.v2Confirm))return;
+    const form=event.target;if(form.id==='disbursement-import')return;
+    if(!(form instanceof HTMLFormElement)||form.method==='dialog'||(!financial(form)&&!form.dataset.v2Confirm))return;
 
     if(confirmed===form){
       confirmed=null;
@@ -76,7 +77,7 @@
   const spendButton=document.getElementById('submit-btn');
   if(spendButton){
     const help=document.createElement('p');help.id='v2-spend-help';help.className='text-muted small';help.setAttribute('role','status');spendButton.after(help);spendButton.setAttribute('aria-describedby',help.id);
-    const update=()=>{help.textContent=spendButton.disabled?'اختر برنامجًا ومستفيدًا وأدخل مبلغًا موجبًا ضمن الرصيد المتاح.':'راجع تفاصيل المستفيدين والمبالغ قبل تأكيد الصرف.';};
+    const update=()=>{help.textContent=spendButton.dataset.submitting==='true'?'جاري التحقق والتنفيذ؛ عند انقطاع الاتصال راجع رقم السند في آخر أوامر الصرف قبل إعادة المحاولة.':spendButton.disabled?'اختر برنامجًا ومستفيدًا وأدخل مبلغًا موجبًا ضمن الرصيد المتاح.':'راجع تفاصيل المستفيدين والمبالغ قبل تأكيد الصرف.';};
     new MutationObserver(update).observe(spendButton,{attributes:true,attributeFilter:['disabled']});update();
     document.getElementById('total-amount')?.setAttribute('aria-live','polite');
   }

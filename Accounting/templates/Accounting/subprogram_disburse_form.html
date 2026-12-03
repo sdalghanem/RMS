@@ -23,9 +23,35 @@
 </style>
 
 
-<form method="post">
+<section class="card p-3 mb-3" aria-labelledby="import-title">
+    <h2 class="h5" id="import-title">اختيار المستفيدين من Excel</h2>
+    <p class="text-muted small">ارفع أرقام الهويات والمبالغ الاختيارية لمراجعة المطابقة. لا يُنفّذ الصرف عند الاستيراد.</p>
+    <form id="disbursement-import" method="post" enctype="multipart/form-data" action="{% url 'Accounting:disbursement_import_preview' %}">
+        {% csrf_token %}
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <label for="import-file">ملف المستفيدين</label>
+            <input id="import-file" type="file" name="file" accept=".xlsx" required class="form-control" style="max-width:22rem">
+            <button type="submit" class="btn btn-outline-primary">معاينة المطابقة</button>
+            <a class="btn btn-link" href="{% url 'Accounting:disbursement_import_template' %}">تنزيل القالب</a>
+        </div>
+    </form>
+    <p id="import-status" role="status" class="mt-2 mb-0"></p>
+    <div id="import-results" class="table-responsive mt-2" hidden>
+        <table class="table"><thead><tr><th>الصف</th><th>الهوية</th><th>الاسم الكامل</th><th>المبلغ</th><th>حالة المطابقة</th></tr></thead><tbody></tbody></table>
+        <button type="button" class="btn btn-primary" id="import-apply">إضافة المطابقات المؤكدة إلى القائمة</button>
+    </div>
+</section>
+
+<form method="post" id="disbursement-form">
 
     {% csrf_token %}
+    {% if form_errors %}
+    <div id="disbursement-errors" class="alert alert-danger" role="alert" tabindex="-1">
+        <strong>لم يتم تنفيذ الصرف. صحح التالي:</strong>
+        <ul class="mb-0">{% for error in form_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {{ disbursement_state|json_script:"disbursement-state" }}
 
 
     <!-- ===================================================== -->
@@ -469,7 +495,7 @@
 
                             data-disease-name="{{ b.disease|default_if_none:'' }}"
 
-                            data-beneficiary-name="{{ b.first_name }} {{ b.father_name }}"
+                            data-beneficiary-name="{{ b.first_name }} {{ b.father_name }} {{ b.grand_name }} {{ b.last_name }}"
 
                             data-beneficiary-id="{{ b.national_number|default_if_none:'' }}"
 
@@ -505,7 +531,7 @@
 
                                     {{ b.first_name }}
 
-                                    {{ b.father_name }}
+                                    {{ b.father_name }} {{ b.grand_name }} {{ b.last_name }}
 
                                 </div>
 
@@ -910,7 +936,7 @@
 
                     <input
                         type="text"
-                        name="voucher_number"
+                        name="voucher_number" maxlength="30"
                         class="form-control"
                         placeholder="مثال : V-2026-001"
                         required>
@@ -1289,7 +1315,7 @@
 
                 <div
                     class="line"
-                    data-name="{{ line.beneficiary.first_name }} {{ line.beneficiary.father_name }}"
+                    data-name="{{ line.beneficiary.first_name }} {{ line.beneficiary.father_name }} {{ line.beneficiary.grand_name }} {{ line.beneficiary.last_name }}"
                     data-nn="{{ line.beneficiary.national_number }}"
                     data-amount="{{ line.amount|floatformat:2 }}">
                 </div>
@@ -1569,7 +1595,7 @@ document.addEventListener("DOMContentLoaded", function () {
 <!-- ملف وظائف الصرف الرئيسي -->
 <!-- ===================================================== -->
 
-<script src="{% static 'accounting/js/subprogram_disbursement.js' %}?v=20261130-selection"></script>
+<script src="{% static 'accounting/js/subprogram_disbursement.js' %}?v=20261203-disbursement"></script>
 
 
 {% endblock %}

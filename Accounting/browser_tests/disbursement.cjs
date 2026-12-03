@@ -1,0 +1,41 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || require('path').join(require('os').homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const assert=require('assert/strict');
+(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
+ const p=await browser.newPage(),base='http://127.0.0.1:'+process.argv[2],errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+ await p.goto(base+'/login/');await p.fill('[name=username]','browser@example.invalid');await p.fill('[name=password]','Test-Only-2026!');await p.locator('button[type=submit]').click();
+ await p.goto(base+'/accounting/disbursement/create/');
+ await p.setInputFiles('#import-file','disbursement-evidence/synthetic.xlsx');
+ await Promise.all([p.waitForResponse(r=>r.url().includes('/import/preview/')),p.locator('#disbursement-import button').click()]);
+ await p.locator('#import-results').waitFor({state:'visible'});
+ assert.equal(await p.locator('#import-results tbody tr').count(),3);
+ assert.ok((await p.locator('#import-status').innerText()).includes('2 مطابق'));
+ await p.locator('#import-apply').click();await p.locator('#import-apply').click();
+ assert.equal(await p.locator('#beneficiaries-table [name="beneficiary_ids[]"]').count(),2);
+ assert.ok((await p.locator('#beneficiaries-table').innerText()).includes('أحمد تجريبي جد العائلة0'));
+ await p.selectOption('#sub-program-select',{index:1});
+ assert.equal(await p.locator('#submit-btn').isEnabled(),true);
+ for(const width of [1440,360]) {
+  await p.setViewportSize({width,height:1000});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow '+width);
+  await p.screenshot({path:`disbursement-evidence/selected-${width}.png`,fullPage:true});
+ }
+ await p.fill('[name=voucher_number]',' ');
+ await p.locator('#submit-btn').click();
+ assert.ok((await p.locator('#v2-dialog-details').innerText()).includes('أحمد تجريبي جد العائلة0'));
+ await Promise.all([p.waitForNavigation({waitUntil:'networkidle'}),p.locator('#v2-dialog [value=confirm]').click()]);
+ assert.ok((await p.locator('#disbursement-errors').innerText()).includes('رقم السند مطلوب'));
+ assert.equal(await p.locator('#beneficiaries-table [name="beneficiary_ids[]"]').count(),2);
+ assert.deepEqual(await p.locator('[name="amounts[]"]').evaluateAll(es=>es.map(e=>e.value)),['0.10','0.20']);
+ assert.equal(await p.locator('#sub-program-select').inputValue(),'1');
+ await p.fill('[name=voucher_number]','BROWSER-EXACT');
+ await p.locator('#submit-btn').click();
+ await Promise.all([p.waitForNavigation({waitUntil:'networkidle'}),p.locator('#v2-dialog [value=confirm]').click()]);
+ assert.ok((await p.locator('body').innerText()).includes('تم تنفيذ الصرف بنجاح'));
+ await p.selectOption('#sub-program-select',{index:1});
+ assert.ok((await p.locator('#sub-details').innerText()).includes('0.00'));
+ await p.screenshot({path:'disbursement-evidence/success.png',fullPage:true});
+ assert.deepEqual(errors,[]);
+ console.log('PASS Edge: Excel preview, reviewed selection, no duplicate imports, full names, 1440/360 no overflow, validation retained, confirmed exact-balance spend, zero balance, no JS errors');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
