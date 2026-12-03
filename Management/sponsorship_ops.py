@@ -15,6 +15,10 @@ def attach_sponsorship(sponsorship_id, beneficiary_id, user, allow_future=False,
     if FinancialSponsorshipAllocation.objects.filter(sponsorship_invoice=receipt).exists():
         raise ValidationError("هذا السند ملحق بمستفيد بالفعل؛ لا يمكن إلحاقه مرة أخرى.")
     allocation = FinancialSponsorshipAllocation(sponsorship_invoice=receipt, beneficiary=beneficiary, amount=receipt.total_amount)
+    if BeneficiarySponsorHistory.objects.filter(
+        beneficiary=beneficiary, end_date__isnull=True, start_date__lte=receipt.end_date
+    ).exists():
+        raise ValidationError(FinancialSponsorshipAllocation.OVERLAP_MESSAGE)
     allocation._renewal_from = renewal_from
     allocation.save()
     BeneficiarySponsorHistory.objects.create(beneficiary=beneficiary, donor=receipt.sponsor, start_date=receipt.start_date, end_date=receipt.end_date, assigned_by=user)

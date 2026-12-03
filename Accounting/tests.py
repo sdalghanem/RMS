@@ -40,13 +40,15 @@ class RepairTests(TestCase):
     def spend(self, amount="100", number="SPEND-1"):
         return services.spend_from_sub_program(sub_program=self.sub, beneficiaries=[{"beneficiary": self.beneficiary, "amount": amount}], voucher_number=number, user=self.users["accountant"])
 
-    def test_private_reports_reject_anonymous_and_donor(self):
+    def test_private_reports_require_login_and_scope_donor_access(self):
         paths=["/accounting/reports/sponsorship/", "/accounting/reports/sponsorship/print/", "/accounting/cashier/"]
         for path in paths:
             self.assertEqual(self.client.get(path).status_code,302)
         self.login("donor")
-        for path in paths:
-            self.assertEqual(self.client.get(path).status_code,403)
+        self.assertEqual(self.client.get(paths[0]).status_code,200)
+        self.assertEqual(self.client.get(paths[1], {"year": self.today.year}).status_code,200)
+        self.assertEqual(self.client.get(paths[1], {"donor": self.users["cashier"].profile.pk}).status_code,403)
+        self.assertEqual(self.client.get(paths[2]).status_code,403)
 
     def test_donor_cannot_manage_programs_or_plans(self):
         self.login("donor")
@@ -268,9 +270,11 @@ class RepairTests(TestCase):
         from django.core.exceptions import ValidationError
         first=attach_sponsorship(self.sponsorship.pk,self.beneficiary.pk,self.users["accountant"])
         second=self.new_receipt()
-        attach_sponsorship(second.pk,self.beneficiary.pk,self.users["accountant"])
-        with self.assertRaises(ValidationError):attach_sponsorship(second.pk,self.beneficiary.pk,self.users["accountant"])
-        self.assertEqual(FinancialSponsorshipAllocation.objects.count(),2)
+        with self.assertRaises(ValidationError):
+            attach_sponsorship(second.pk,self.beneficiary.pk,self.users["accountant"])
+        with self.assertRaises(ValidationError):
+            attach_sponsorship(self.sponsorship.pk,self.beneficiary.pk,self.users["accountant"])
+        self.assertEqual(FinancialSponsorshipAllocation.objects.count(),1)
         self.assertTrue(FinancialSponsorshipAllocation.objects.filter(pk=first.pk).exists())
         self.spend()
         self.assertEqual(BeneficiarySupportEntry.objects.count(),1)
@@ -280,29 +284,23 @@ class RepairTests(TestCase):
     def test_renewal_retains_old_link_without_financial_entry(self):
         from Management.sponsorship_ops import attach_sponsorship
         old=attach_sponsorship(self.sponsorship.pk,self.beneficiary.pk,self.users["accountant"])
-        next_receipt=self.new_receipt(start=self.today+timedelta(days=31),end=self.today+timedelta(days=61))
+        payload={"number":"RENEWED", "is_custom_plan":"on", "custom_amount":"100", "custom_duration_months":1, "start_date":self.today+timedelta(days=31),"end_date":self.today+timedelta(days=61)}
         self.login()
         url=reverse("Management:sponsorship_renew",args=[self.sponsorship.pk])
         self.assertEqual(self.client.get(url).status_code,200)
         before=FundEntry.objects.count()
-        self.assertEqual(self.client.post(url,{"sponsorship_invoice":next_receipt.pk}).status_code,302)
-        self.assertEqual(self.client.post(url,{"sponsorship_invoice":next_receipt.pk}).status_code,200)
+        self.assertEqual(self.client.post(url,payload).status_code,302)
+        self.assertEqual(self.client.post(url,payload).status_code,200)
         self.assertEqual(FundEntry.objects.count(),before)
         self.assertTrue(FinancialSponsorshipAllocation.objects.filter(pk=old.pk).exists())
         self.assertEqual(FinancialSponsorshipAllocation.objects.count(),2)
 
-    def test_inline_child_creation_and_duplicate_rollback(self):
+    def test_accountant_cannot_create_beneficiary_from_invoice(self):
         self.login()
-        url="/accounting/invoices/create/sponsorship/"
-        payload=self.child_payload()
-        response=self.client.post(url,payload)
-        self.assertEqual(response.status_code,302, getattr(response,"context",None) and response.context["child_form"].errors)
-        child=Beneficiary.objects.get(national_number="2000000088")
-        self.assertEqual(FinancialSponsorshipAllocation.objects.get(sponsorship_invoice__invoice__number="INLINE").beneficiary_id,child.pk)
-        payload["number"]="INLINE-DUP"
-        self.assertEqual(self.client.post(url,payload).status_code,200)
-        self.assertFalse(Invoice.objects.filter(number="INLINE-DUP").exists())
-        self.assertEqual(Beneficiary.objects.filter(national_number="2000000088").count(),1)
+        response = self.client.post("/accounting/invoices/create/sponsorship/", self.child_payload())
+        self.assertTrue(response.context["form"].non_field_errors())
+        self.assertFalse(Invoice.objects.filter(number="INLINE").exists())
+        self.assertFalse(Beneficiary.objects.filter(national_number="2000000088").exists())
 
     def test_inline_failure_rolls_back_child_and_receipt(self):
         self.login()
@@ -417,7 +415,7 @@ class RepairTests(TestCase):
     def test_new_pages_and_date_actions_keep_role_boundaries(self):
         self.login()
         response=self.client.get("/accounting/invoices/create/sponsorship/")
-        self.assertContains(response,'name="create_beneficiary"')
+        self.assertNotContains(response,'name="create_beneficiary"')
         self.assertNotContains(response,'name="password1"')
         self.login("donor")
         for name in ("sponsorship_edit_dates","sponsorship_renew"):

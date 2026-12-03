@@ -60,46 +60,41 @@ def get_total_main_allocated() -> Decimal:
 
 def get_available_for_allocation() -> Decimal:
     """
-    المبلغ المتاح حاليًا لإعادة التخصيص من الصندوق.
-
-    الرصيد الحقيقي للصندوق لا يتغير عند التخصيصات الداخلية.
-
-    المتاح للتخصيص =
-        رصيد الصندوق الحقيقي
-        - إجمالي التخصيصات الحالية للبرامج الرئيسية
+    المتاح للتخصيص = رصيد الصندوق - التخصيصات غير المصروفة.
     """
-
     fund_balance = get_fund_balance()
 
-    allocated = AllocationHistory.objects.filter(
-        action=AllocationHistory.Action.FUND_TO_MAIN,
-    ).aggregate(
-        total=Coalesce(
-            Sum("amount"),
-            Decimal("0.00"),
-        )
-    )["total"]
+    allocated = (
+        AllocationHistory.objects.filter(
+            action=AllocationHistory.Action.FUND_TO_MAIN
+        ).aggregate(total=Sum("amount"))["total"]
+        or Decimal("0.00")
+    )
 
-    released = AllocationHistory.objects.filter(
-        action=AllocationHistory.Action.MAIN_TO_FUND,
-    ).aggregate(
-        total=Coalesce(
-            Sum("amount"),
-            Decimal("0.00"),
-        )
-    )["total"]
+    released = (
+        AllocationHistory.objects.filter(
+            action=AllocationHistory.Action.MAIN_TO_FUND
+        ).aggregate(total=Sum("amount"))["total"]
+        or Decimal("0.00")
+    )
 
-    allocated = allocated or Decimal("0.00")
-    released = released or Decimal("0.00")
+    active_spent = (
+        BeneficiarySupportEntry.objects.filter(
+            disbursement__is_reversed=False
+        ).aggregate(total=Sum("amount"))["total"]
+        or Decimal("0.00")
+    )
 
-    current_allocated = allocated - released
-
-    available = fund_balance - current_allocated
+    unspent_allocations = max(
+        Decimal("0.00"),
+        allocated - released - active_spent,
+    )
 
     return max(
-        available,
         Decimal("0.00"),
+        fund_balance - unspent_allocations,
     )
+
 
 def get_main_program_balance(main_program) -> Decimal:
     """
